@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>匿名こくはく掲示板</title>
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #fff0f5 0%, #f3e8ff 100%);
+      --primary: #e11d74;
+      --primary-hover: #be125d;
+      --card-bg: #ffffff;
+      --text-main: #2d2433;
+      --text-sub: #7a6c85;
+      --border: #f1dce8;
+      --shadow: 0 8px 24px rgba(225, 29, 116, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 32px 16px 64px;
+      line-height: 1.7;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    header h1 {
+      font-size: 1.9rem;
+      color: var(--primary);
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    header p {
+      font-size: 0.95rem;
+      color: var(--text-sub);
+    }
+
+    .form-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 32px;
+    }
+
+    .form-label {
+      display: block;
+      font-weight: bold;
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+      color: var(--text-main);
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 14px 16px;
+      font-size: 1rem;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--primary);
+    }
+
+    button.submit-btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 0 22px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    button.submit-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    button.submit-btn:active {
+      transform: scale(0.97);
+    }
+
+    button.submit-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .note {
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: var(--text-sub);
+    }
+
+    .error-msg {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: #dc2626;
+      display: none;
+    }
+
+    .feed-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding: 0 4px;
+    }
+
+    .feed-header h2 {
+      font-size: 1.15rem;
+      color: var(--text-main);
+    }
+
+    .post-count {
+      font-size: 0.85rem;
+      color: var(--text-sub);
+    }
+
+    .feed {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .post-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      animation: fadeIn 0.35s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .post-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+    }
+
+    .target-badge {
+      background: #ffe4ef;
+      color: var(--primary);
+      font-weight: bold;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .post-time {
+      color: var(--text-sub);
+      font-size: 0.8rem;
+    }
+
+    .post-message {
+      font-size: 1.02rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin-bottom: 16px;
+      color: var(--text-main);
+    }
+
+    .reactions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-top: 1px solid #f7edf2;
+      padding-top: 12px;
+    }
+
+    .react-btn {
+      background: #faf5f8;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.84rem;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .react-btn:hover {
+      background: #ffe4ef;
+    }
+
+    .react-btn:active {
+      transform: scale(0.95);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      background: rgba(255, 255, 255, 0.7);
+      border-radius: 16px;
+      color: var(--text-sub);
+      border: 1px dashed var(--border);
+    }
+
+    @media (max-width: 520px) {
+      .input-group {
+        flex-direction: column;
+      }
+      button.submit-btn {
+        padding: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>💌 匿名こくはく掲示板</h1>
+      <p>相手の名前を入れるだけ。あなたの想いが自動で綴られ、全員に公開されます。</p>
+    </header>
+
+    <section class="form-card">
+      <form id="confessForm">
+        <label class="form-label" for="targetName">告白したい相手の名前</label>
+        <div class="input-group">
+          <input
+            type="text"
+            id="targetName"
+            placeholder="例：さとう、あやか、先輩..."
+            maxlength="30"
+            required
+          />
+          <button type="submit" class="submit-btn" id="submitBtn">匿名で告白する</button>
+        </div>
+        <p class="note">※ セリフは自動でランダム生成されます。投稿は掲示板に公開されます。</p>
+        <p class="error-msg" id="errorMsg"></p>
+      </form>
+    </section>
+
+    <section>
+      <div class="feed-header">
+        <h2>みんなの公開告白</h2>
+        <span class="post-count" id="postCount">0件</span>
+      </div>
+      <div class="feed" id="feed">
+        <div class="empty-state">まだ告白がありません。最初の告白を投稿してみましょう！</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const form = document.getElementById("confessForm");
+    const nameInput = document.getElementById("targetName");
+    const submitBtn = document.getElementById("submitBtn");
+    const errorMsg = document.getElementById("errorMsg");
+    const feed = document.getElementById("feed");
+    const postCount = document.getElementById("postCount");
+
+    function showError(msg) {
+      errorMsg.textContent = msg;
+      errorMsg.style.display = msg ? "block" : "none";
+    }
+
+    function createPostElement(post) {
+      const card = document.createElement("article");
+      card.className = "post-card";
+      card.dataset.id = post.id;
+
+      const meta = document.createElement("div");
+      meta.className = "post-meta";
+
+      const badge = document.createElement("span");
+      badge.className = "target-badge";
+      badge.textContent = `To: ${post.target_name}`;
+
+      const time = document.createElement("span");
+      time.className = "post-time";
+      time.textContent = post.created_at;
+
+      meta.appendChild(badge);
+      meta.appendChild(time);
+
+      const message = document.createElement("p");
+      message.className = "post-message";
+      message.textContent = post.message;
+
+      const reactions = document.createElement("div");
+      reactions.className = "reactions";
+
+      const reactionDefs = [
+        { type: "chill", label: "🥶 鳥肌" },
+        { type: "creep", label: "😨 ドン引き" },
+        { type: "heart", label: "💘 応援" }
+      ];
+
+      reactionDefs.forEach(({ type, label }) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "react-btn";
+        btn.textContent = `${label} ${post.reactions[type] || 0}`;
+        btn.addEventListener("click", async () => {
+          try {
+            const res = await fetch(`/api/react/${post.id}`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ type })
+            });
+            if (res.ok) {
+              const updated = await res.json();
+              btn.textContent = `${label} ${updated[type]}`;
+            }
+          } catch (err) {
+            console.error(err);
+          }
+        });
+        reactions.appendChild(btn);
+      });
+
+      card.appendChild(meta);
+      card.appendChild(message);
+      card.appendChild(reactions);
+
+      return card;
+    }
+
+    function renderPosts(posts) {
+      feed.innerHTML = "";
+      postCount.textContent = `${posts.length}件`;
+
+      if (posts.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "まだ告白がありません。最初の告白を投稿してみましょう！";
+        feed.appendChild(empty);
+        return;
+      }
+
+      posts.forEach((post) => {
+        feed.appendChild(createPostElement(post));
+      });
+    }
+
+    async function fetchPosts() {
+      try {
+        const res = await fetch("/api/posts");
+        if (!res.ok) throw new Error("読み込みに失敗しました");
+        const posts = await res.json();
+        renderPosts(posts);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = nameInput.value.trim();
+      if (!name) {
+        showError("相手の名前を入力してください。");
+        return;
+      }
+
+      showError("");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "送信中...";
+
+      try {
+        const res = await fetch("/api/confess", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showError(data.error || "投稿に失敗しました。");
+          return;
+        }
+
+        nameInput.value = "";
+        await fetchPosts();
+      } catch (err) {
+        showError("通信エラーが発生しました。サーバーが起動しているか確認してください。");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "匿名で告白する";
+      }
+    });
+
+    fetchPosts();
+  </script>
+</body>
+</html>
