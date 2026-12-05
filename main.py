@@ -1,14 +1,21 @@
 import json
 import os
 import random
+import urllib.request
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from flask import Flask, jsonify, request, send_from_directory
 
 app = Flask(__name__)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 POSTS_FILE = os.path.join(BASE_DIR, "posts.json")
+JST = timezone(timedelta(hours=9))
+
+# Vercel / Upstash Redis の環境変数を取得
+REDIS_URL = os.environ.get("KV_REST_API_URL") or os.environ.get("UPSTASH_REDIS_REST_URL")
+REDIS_TOKEN = os.environ.get("KV_REST_API_TOKEN") or os.environ.get("UPSTASH_REDIS_REST_TOKEN")
+REDIS_KEY = "confess_posts"
 
 
 def load_templates():
@@ -24,8 +31,33 @@ def load_templates():
     )
 
 
+def redis_command(*args):
+    """Upstash Redis REST API を呼び出す"""
+    req = urllib.request.Request(
+        REDIS_URL,
+        data=json.dumps(list(args)).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {REDIS_TOKEN}",
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=5) as res:
+        return json.loads(res.read().decode("utf-8")).get("result")
+
+
 def load_posts():
     """保存されている告白一覧を読み込む"""
+    if REDIS_URL and REDIS_TOKEN:
+        raw = redis_command("GET", REDIS_KEY)
+        if not raw:
+            return []
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError:
+            return []
+
+    # ローカル開発用フォールバック
     if not os.path.exists(POSTS_FILE):
         return []
     try:
@@ -37,6 +69,11 @@ def load_posts():
 
 def save_posts(posts):
     """告白一覧を保存する"""
+    if REDIS_URL and REDIS_TOKEN:
+        redis_command("SET", REDIS_KEY, json.dumps(posts, ensure_ascii=False))
+        return
+
+    # ローカル開発用フォールバック
     with open(POSTS_FILE, "w", encoding="utf-8") as f:
         json.dump(posts, f, ensure_ascii=False, indent=2)
 
@@ -72,7 +109,7 @@ def create_confession():
         "id": str(uuid.uuid4())[:8],
         "target_name": name,
         "message": message,
-        "created_at": datetime.now().strftime("%Y/%m/%d %H:%M"),
+        "created_at": datetime.now(JST).strftime("%Y/%m/%d %H:%M"),
         "reactions": {
             "chill": 0,   # 鳥肌
             "creep": 0,   # ドン引き
